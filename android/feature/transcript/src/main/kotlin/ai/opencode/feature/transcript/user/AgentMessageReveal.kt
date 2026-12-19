@@ -167,22 +167,25 @@ fun AgentMessageRevealLight(light: Double, corners: UserSurfaceCorners = UserSur
 
 /** The reveal light's shader, drawn into a surface's own bounds (shared by [AgentMessageRevealLight] and the bubble fill). */
 internal class AgentRevealGlow {
-    private val shader = RuntimeShader(AGENT_REVEAL_GLOW_AGSL)
-    private val brush = ShaderBrush(shader)
+    private val shader: RuntimeShader? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) RuntimeShader(AGENT_REVEAL_GLOW_AGSL) else null
+    private val brush = shader?.let { ShaderBrush(it) }
 
     fun DrawScope.draw(light: Double, corners: UserSurfaceCorners, dark: Boolean) {
         if (light <= 1e-4) return
         val (lift, glow) = AgentMessageReveal.colors(dark)
+        val activeShader = shader ?: return
+        val activeBrush = brush ?: return
         val full = TranscriptMetrics.bubbleCornerRadius.value
         val tight = UserMessageRun.tightRadius.value
-        shader.setFloatUniform("size", size.width, size.height)
-        shader.setFloatUniform("radii", full, full, if (corners.top) tight else full, if (corners.bottom) tight else full)
-        shader.setFloatUniform("density", density)
-        shader.setColorUniform("liftIn", lift.toArgb())
-        shader.setColorUniform("glowIn", glow.toArgb())
-        shader.setFloatUniform("fillLift", (AgentMessageReveal.fillLift * light).toFloat())
-        shader.setFloatUniform("innerGlow", (AgentMessageReveal.innerGlow * light).toFloat())
-        drawRect(brush)
+        activeShader.setFloatUniform("size", size.width, size.height)
+        activeShader.setFloatUniform("radii", full, full, if (corners.top) tight else full, if (corners.bottom) tight else full)
+        activeShader.setFloatUniform("density", density)
+        activeShader.setColorUniform("liftIn", lift.toArgb())
+        activeShader.setColorUniform("glowIn", glow.toArgb())
+        activeShader.setFloatUniform("fillLift", (AgentMessageReveal.fillLift * light).toFloat())
+        activeShader.setFloatUniform("innerGlow", (AgentMessageReveal.innerGlow * light).toFloat())
+        drawRect(activeBrush)
     }
 }
 

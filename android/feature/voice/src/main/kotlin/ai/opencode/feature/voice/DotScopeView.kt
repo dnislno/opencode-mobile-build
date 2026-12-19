@@ -187,7 +187,8 @@ class DotScopeRenderer private constructor() {
     var isQuiet = false
         private set
 
-    private val shader = RuntimeShader(DotScopeShaders.dotScopeFragment)
+    private val shaderOrNull: RuntimeShader? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) RuntimeShader(DotScopeShaders.dotScopeFragment) else null
     private var grid: DotScopeGrid? = null
     private var field = FloatArray(0)
     private var bitmap: Bitmap? = null
@@ -250,6 +251,7 @@ class DotScopeRenderer private constructor() {
             // Cancellation of the owning LaunchedEffect prevents publication on return from
             // withContext. A handoff/reset also rejects an old surface's completed frame.
             if (generation != clockGeneration) return@withLock false
+            val shader = shaderOrNull ?: return@withLock false
             PerfTrace.section("dot_scope_publish") {
                 pixels?.let { bitmap?.copyPixelsFromBuffer(it) }
                 if (bitmap !== publishedBitmap) {
@@ -329,6 +331,7 @@ class DotScopeRenderer private constructor() {
     }
 
     private fun setUniforms(grid: DotScopeGrid, mode: DotScopeMode, isDark: Boolean, state: FrameState) {
+        val shader = shaderOrNull ?: return
         val palette = DotScopePalette.pearlPalette(isDark)
         val isDictation: Boolean
         val window: FloatArray
@@ -368,7 +371,9 @@ class DotScopeRenderer private constructor() {
         fun prepare() {
             if (prepared) return
             prepared = true
-            Thread { runCatching { RuntimeShader(DotScopeShaders.dotScopeFragment) } }.start()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                Thread { runCatching { RuntimeShader(DotScopeShaders.dotScopeFragment) } }.start()
+            }
         }
 
         @Volatile

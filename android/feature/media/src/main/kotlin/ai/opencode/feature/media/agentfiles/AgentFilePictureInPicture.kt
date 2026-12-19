@@ -14,6 +14,7 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.util.Rational
 import androidx.activity.ComponentActivity
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -87,7 +88,7 @@ internal class AgentFilePictureInPicture(private val activity: ComponentActivity
     fun attach() {
         player.addListener(listener)
         activity.addOnPictureInPictureModeChangedListener(modeListener)
-        activity.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(activity, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
         update()
     }
 

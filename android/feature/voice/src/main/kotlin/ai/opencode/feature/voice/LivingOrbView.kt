@@ -159,7 +159,8 @@ fun LivingOrbView(config: LivingOrbConfig, modifier: Modifier = Modifier, isHidd
  * Android: the cell kernel runs on the CPU and its cells reach the shader as a half-float bitmap.
  */
 class WispOrbRenderer private constructor() {
-    private val shader = RuntimeShader(WispOrbShaders.wispOrbFragment)
+    private val shaderOrNull: RuntimeShader? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) RuntimeShader(WispOrbShaders.wispOrbFragment) else null
     private val sim = WispOrbSim()
     private var columns = 0
     /** Each cell's fast and slow phosphor for both voices, kept between frames. */
@@ -190,6 +191,7 @@ class WispOrbRenderer private constructor() {
 
     /** New buffers, every LED dark, only when the lattice changes. */
     private fun prepare(next: Int) {
+        val shader = shaderOrNull ?: return
         if (next == columns && bitmap != null) return
         val count = max(1, next * next)
         phosphor = FloatArray(count * 4)
@@ -205,6 +207,7 @@ class WispOrbRenderer private constructor() {
 
     /** Steps (or stills) the orb for the frame at [nowSeconds] and uploads it. */
     fun render(nowSeconds: Double, pixelWidth: Int, pixelHeight: Int, scale: Float): Boolean {
+        val shader = shaderOrNull ?: return false
         if (pixelWidth < 1 || pixelHeight < 1 || scale <= 0f) return false
         val tuning = tuning.clamped()
         prepare(tuning.columns)

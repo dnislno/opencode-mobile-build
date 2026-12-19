@@ -104,7 +104,8 @@ internal fun rememberTouchExplorationEnabled(): Boolean {
 }
 /** Owns the shader and its uniforms. */
 internal class CatchUpDriftRenderer {
-    private val shader = RuntimeShader(SHADER)
+    private val shader: RuntimeShader? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) RuntimeShader(SHADER) else null
     private val startTime = clock()
 
     fun update(
@@ -119,6 +120,7 @@ internal class CatchUpDriftRenderer {
         safeTopPx: Float,
         safeBottomPx: Float,
     ): RuntimeShader? {
+        val activeShader = shader ?: return null
         if (widthPx < 1 || heightPx < 1 || scale <= 0) return null
         val widthPt = widthPx / scale
         val heightPt = heightPx / scale
@@ -156,15 +158,15 @@ internal class CatchUpDriftRenderer {
         val centreY = (stageTop + stageBottom) * 0.5f
 
         val palette = if (isDark) DARK else LIGHT
-        shader.setFloatUniform("grid", PITCH_PT * scale, cols, rows, scale)
-        shader.setFloatUniform("origin", originXPt * scale, originYPt * scale, heightPx, if (isDark) 1f else 0f)
-        shader.setFloatUniform("look", time, level, swell, finishTime)
-        shader.setFloatUniform("centre", centreX, centreY, 82f, 42f)
-        shader.setFloatUniform("you", palette[0], palette[1], palette[2], 1f)
-        shader.setFloatUniform("youCore", palette[3], palette[4], palette[5], 1f)
-        shader.setFloatUniform("agent", palette[6], palette[7], palette[8], 1f)
-        shader.setFloatUniform("agentCore", palette[9], palette[10], palette[11], 1f)
-        return shader
+        activeShader.setFloatUniform("grid", PITCH_PT * scale, cols, rows, scale)
+        activeShader.setFloatUniform("origin", originXPt * scale, originYPt * scale, heightPx, if (isDark) 1f else 0f)
+        activeShader.setFloatUniform("look", time, level, swell, finishTime)
+        activeShader.setFloatUniform("centre", centreX, centreY, 82f, 42f)
+        activeShader.setFloatUniform("you", palette[0], palette[1], palette[2], 1f)
+        activeShader.setFloatUniform("youCore", palette[3], palette[4], palette[5], 1f)
+        activeShader.setFloatUniform("agent", palette[6], palette[7], palette[8], 1f)
+        activeShader.setFloatUniform("agentCore", palette[9], palette[10], palette[11], 1f)
+        return activeShader
     }
 
     companion object {

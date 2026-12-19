@@ -128,6 +128,8 @@ half4 main(float2 position) {
      * once; a recorded draw keeps the native shader it was recorded with, since every uniform
      * change makes a new native instance.
      */
-    val orbShader: RuntimeShader by lazy { RuntimeShader(ACTIVITY_ORB_FIELD) }
-    val orbPaint: Paint by lazy { Paint().apply { shader = orbShader } }
+    val orbShader: RuntimeShader? by lazy {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) RuntimeShader(ACTIVITY_ORB_FIELD) else null
+    }
+    val orbPaint: Paint? by lazy { orbShader?.let { Paint().apply { shader = it } } }
 }

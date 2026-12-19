@@ -166,8 +166,9 @@ internal class ConnectionScopeRenderer {
     var highContrast = false
 
     private val raster = ConnectionTraceRaster()
-    private val shader = RuntimeShader(ConnectionScopeShaders.CONNECTION_SCOPE_FRAGMENT)
-    private val brush = ShaderBrush(shader)
+    private val shader: RuntimeShader? =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) RuntimeShader(ConnectionScopeShaders.CONNECTION_SCOPE_FRAGMENT) else null
+    private val brush = shader?.let { ShaderBrush(it) }
     private var grid: DotScopeGrid? = null
     /** Two fields, alternated per frame, so the render thread never reads one being written. */
     private var fields: List<Pair<Bitmap, BitmapShader>> = emptyList()
@@ -203,6 +204,8 @@ internal class ConnectionScopeRenderer {
     }
 
     fun draw(scope: DrawScope, monitor: ConnectionMonitor) {
+        val activeShader = shader ?: return
+        val activeBrush = brush ?: return
         val grid = prepareGrid(scope) ?: return
         if (fields.isEmpty()) return
         val (bitmap, fieldShader) = fields[frameIndex]
@@ -226,18 +229,18 @@ internal class ConnectionScopeRenderer {
 
         raster.render(monitor.health, grid, now, elapsed, isStill, highContrast, pixels)
         bitmap.setPixels(pixels, 0, grid.columns, 0, 0, grid.columns, grid.rows)
-        shader.setInputShader("field", fieldShader)
+        activeShader.setInputShader("field", fieldShader)
 
         val (main, mainCore) = trace!!
-        shader.setFloatUniform("grid", grid.pitch, grid.columns.toFloat(), grid.rows.toFloat(), grid.scale)
-        shader.setFloatUniform("origin", grid.originX, grid.originY, grid.width, grid.height)
-        shader.setFloatUniform("state", if (isDark) 1f else 0f, if (highContrast) 1.3f else 1f, FIELD_SCALE, 0f)
-        shader.setFloatUniform("window", windowInset, windowFade, windowInset, cornerRadius)
-        shader.setFloatUniform("mainTint", main.r, main.g, main.b, main.a)
-        shader.setFloatUniform("mainCore", mainCore.r, mainCore.g, mainCore.b, mainCore.a)
-        shader.setFloatUniform("alertTint", palette.alert.r, palette.alert.g, palette.alert.b, palette.alert.a)
-        shader.setFloatUniform("alertCore", palette.alertCore.r, palette.alertCore.g, palette.alertCore.b, palette.alertCore.a)
-        scope.drawRect(brush)
+        activeShader.setFloatUniform("grid", grid.pitch, grid.columns.toFloat(), grid.rows.toFloat(), grid.scale)
+        activeShader.setFloatUniform("origin", grid.originX, grid.originY, grid.width, grid.height)
+        activeShader.setFloatUniform("state", if (isDark) 1f else 0f, if (highContrast) 1.3f else 1f, FIELD_SCALE, 0f)
+        activeShader.setFloatUniform("window", windowInset, windowFade, windowInset, cornerRadius)
+        activeShader.setFloatUniform("mainTint", main.r, main.g, main.b, main.a)
+        activeShader.setFloatUniform("mainCore", mainCore.r, mainCore.g, mainCore.b, mainCore.a)
+        activeShader.setFloatUniform("alertTint", palette.alert.r, palette.alert.g, palette.alert.b, palette.alert.a)
+        activeShader.setFloatUniform("alertCore", palette.alertCore.r, palette.alertCore.g, palette.alertCore.b, palette.alertCore.a)
+        scope.drawRect(activeBrush)
     }
 }
 

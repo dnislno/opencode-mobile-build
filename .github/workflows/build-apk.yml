@@ -57,8 +57,11 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: opencode-android-v0.9.11-debug
+          name: opencode-android-v0.9.11-fork-min29-debug
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/badging.txt
           if-no-files-found: error
+
+      - name: Lint all modules (minSdk 29 audit)
+        run: ./gradlew lintDebug --continue --console=plain
