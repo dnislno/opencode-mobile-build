@@ -33,11 +33,18 @@ jobs:
 
       - name: Install SDK packages (platform 37.1 + build-tools 37)
         run: |
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SM="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager")"
+          set -e
+          SDK_ROOT="$GITHUB_WORKSPACE/.android-sdk"
+          mkdir -p "$SDK_ROOT/cmdline-tools/latest" /tmp/cmdline-tools
+          curl -sSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+          cp -r /tmp/cmdline-tools/cmdline-tools/* "$SDK_ROOT/cmdline-tools/latest/"
+          SM="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           echo "sdkmanager: $SM ($($SM --version 2>/dev/null | head -1))"
-          yes | "$SM" --licenses > /dev/null || true
-          "$SM" "platforms;android-37.1" "build-tools;37.0.0"
+          yes | "$SM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SM" --sdk_root="$SDK_ROOT" "platforms;android-37.1" "build-tools;37.0.0"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --console=plain
