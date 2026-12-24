@@ -44,6 +44,7 @@ jobs:
       actions: read
     outputs:
       skip: ${{ steps.plan.outputs.skip }}
+      sha: ${{ steps.plan.outputs.sha }}
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
       previous: ${{ steps.plan.outputs.previous }}
@@ -51,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
           sparse-checkout: /.github/release/android/
           sparse-checkout-cone-mode: false
           persist-credentials: false
@@ -78,7 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -137,7 +138,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.plan.outputs.sha }}
           sparse-checkout: /.github/release/android/
           sparse-checkout-cone-mode: false
           persist-credentials: false

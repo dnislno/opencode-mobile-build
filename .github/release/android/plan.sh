@@ -32,14 +32,21 @@ refuse() {
   die "$*"
 }
 
-[ "$REF_NAME" = dev ] || die "Releases run from dev, not $REF_NAME."
 case "$EVENT" in
   schedule)
+    # Scheduled workflows run from the repository's default branch. Resolve dev
+    # explicitly so this remains a dev-only release even if the default branch
+    # is temporarily main.
+    [ "$REF_NAME" = dev ] || [ "$REF_NAME" = main ] || die "Scheduled releases must resolve dev, not $REF_NAME."
+    GITHUB_SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/dev" --jq .sha)
+    REF_NAME=dev
     hour=$(TZ=America/Chicago date +%H)
     [ "$hour" = 12 ] || [ "$hour" = 18 ] || skip "Not a release hour in Chicago ($hour)."
     BUMP=patch
     ;;
-  workflow_dispatch) ;;
+  workflow_dispatch)
+    [ "$REF_NAME" = dev ] || die "Releases run from dev, not $REF_NAME."
+    ;;
   *) die "Unexpected event $EVENT." ;;
 esac
 
@@ -72,6 +79,7 @@ code=$((GITHUB_RUN_NUMBER + OFFSET))
 
 {
   echo "skip=false"
+  echo "sha=$GITHUB_SHA"
   echo "version=$version"
   echo "tag=android/v$version"
   echo "previous=$latest"
